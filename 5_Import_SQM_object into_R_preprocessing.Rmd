@@ -27,6 +27,7 @@ GUniFrac
 microbiomeMarker
 SQMtools
 mia
+#Install dependencies as required 
 
 
 #Load various package required in analysis 
