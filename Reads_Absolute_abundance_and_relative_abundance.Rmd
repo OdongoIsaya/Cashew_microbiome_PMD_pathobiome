@@ -1,0 +1,1065 @@
+---
+title: "RELATIVE_ABUNDANCE_OBJECTIVE1"
+author: "isaya odongo"
+date: "2025-02-13"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+##################################################Install Required packages #######################################################################################
+
+tidyverse
+phyloseq
+ampvis2
+vegan
+microbiome
+ggpubr
+RColorBrewer
+picante
+SQMtools
+
+
+
+
+
+
+
+#################################################Load required libraries#####################################################################################
+
+```{r}
+library(tidyverse)
+library(phyloseq)
+library(ampvis2)
+library(vegan)
+library(microbiome)
+library(ggpubr)
+library(RColorBrewer)
+library(picante)
+library(SQMtools)
+
+```
+
+#set working directory
+
+
+```{r}
+setwd("~/Documents/Documents/ProjectPapers/Tools documentation/objective1-abundance _composition/taxonomy_files")
+```
+
+#################################################Load phyloseq object #######################################################################################
+```{r}
+phyloseq_combined_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/phyloseq_combined1.RDS")
+
+#Remove unclassified reads at the phylum level
+#phyloseq_combined_reads <-  subset_taxa(phyloseq_combined_reads ,!phylum  %in% c("Unclassified", "Unclassified Bacteria" ,"Unclassified Eukaryota" ,"Unclassified Viruses","Unclassified Archaea"))
+phyloseq_combined_reads
+
+
+#subset ps object according to status
+
+phyloseq_ctrl <- subset_samples(phyloseq_combined_reads, status=="Control")
+phyloseq_sym <- subset_samples(phyloseq_combined_reads, status=="Powdery")
+
+
+```
+
+
+
+
+
+
+ALpha rarefaction --Is a method for adjusting differences in the size of metagenomic clone libariies acrosss samples faciltaiting comparsion of alpha diviersity .Show relationship between the number of samples and individuals in that samples.
+Evaluates the completeness of a sample and explore biodiversity by scrutinizing the curve shape and rajectory 
+
+Alpha diversity is the local diversity and helps understand species richenss and evennness.
+ 
+```{r}
+
+#CHECK HOW RICHNESS HAS BEEN CAPTURED --this is done through alpha rarefaction curve
+png("rarefaction_curve.png", width = 800, height = 600, res = 100)
+OTU_abundances_T <- t(abundances(aggregate_taxa(phyloseq_combined_reads, 'genus')))
+species_NO <- specnumber(OTU_abundances_T)
+rarefy_min <- min(rowSums(OTU_abundances_T))
+species_rarefied <- rarefy(OTU_abundances_T, rarefy_min)
+ 
+
+
+
+
+```
+
+
+
+
+#PLot rarefaction curve to estimate biodervisity and see if sequencing depth was sufficient as well as sampling effort achieved possible taxa sampling
+
+```{r}
+ colors <- c("#D55E00",  "#CC79A7", "#0072B2",  "#009E73",  "#6A3D9A" ,"#56B4E9"  )
+ vegan::rarecurve(OTU_abundances_T, step = 20, sample = rarefy_min, col =colors, cex=0.8, label = T, ylab = "Genus", xlab = "Number of Reads")
+```
+
+
+
+
+
+
+sub_protists_reads <- subset_taxa(phyloseq_combined_reads, !phylum %in% c("Bacillariophyta", "Cercozoa","Apusomonadida", "Chlorophyta","Ciliophora" ,"Foraminifera", "Haptophyta","Perkinsozoa", "Oomycota" , "Evosea","Euglenozoa", "Discosea" , "Fornicata" , "Apicomplexa","Parabasalia" ,  "Parabasalia",  "Aphelidea (no phylum in NCBI)" , "Apusomonadida (no phylum in NCBI)" , "Filasterea (no phylum in NCBI)" ,"Dinophyceae (no phylum in NCBI)", "Cryptophyceae (no phylum in NCBI)",  "Anaeramoebidae (no phylum in NCBI)",  "Vitrellaceae (no phylum in NCBI)" , "Bolidophyceae", "Rotosphaerida (no phylum in NCBI)", "Phaeophyceae", "Bigyra", "Endomyxa", "Preaxostyla", "Pelagophyceae (no phylum in NCBI)", "Choanoflagellata (no phylum in NCBI)",  "Eustigmatophyceae (no phylum in NCBI)", "Glaucocystophyceae (no phylum in NCBI)", "Ichthyosporea (no phylum in NCBI)", "Synurophyceae (no phylum in NCBI)" ,  "Centroplasthelida (no phylum in NCBI)", "Nebulidia","Phaeophyceae (no phylum in NCBI)","Bolidophyceae (no phylum in NCBI)","Bigyra (no phylum in NCBI)"))
+
+ "archaea_ps.RDS"              "bacteria_ps.RDS"             "fungi_ps.RDS"                "phyloseq_cashew_dataset.RDS"
+ [5] "phyloseq_combined_genus.RDS" "phyloseq_combined.RDS"       "phyloseq_combined1.RDS"      "phyloseq_ctrl.RDS"          
+ [9] "phyloseq_sym.RDS"            "protists_ps.RDS"             "viruses_ps.RDS
+
+
+
+#Load various phyloseq objects created initially
+
+```{r}
+phyloseq_combined_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/phyloseq_cashew_dataset.RDS")
+saveRDS(phyloseq_combined_reads, "phyloseq_combined_reads.RDS")
+
+sub_archaea_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/archaea_ps.RDS")
+saveRDS(sub_archaea_reads, "sub_archaea_reads.RDS")
+
+sub_bacteria_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/bacteria_ps.RDS")
+saveRDS(sub_bacteria_reads, "sub_bacteria_reads.RDS")
+
+sub_viruses_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/viruses_ps.RDS")
+saveRDS(sub_viruses_reads, "sub_viruses_reads.RDS")
+
+sub_fungi_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/fungi_ps.RDS")
+
+saveRDS(sub_fungi_reads, "sub_fungi_reads.RDS")
+
+
+sub_protists_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/protists_ps.RDS")
+
+
+
+
+```
+
+
+#Lets check  taxa , otu and samples data from cashew microbiome project
+```{r}
+phyloseq_combined_reads
+```
+
+
+```{r}
+sub_fungi_reads
+```
+
+#HOW MANY PHYLA REPRESENTED IN BACTERIA.Replace the phyloseq object with another domain e.g sub_bacteria_reads with sub_fungi_reads.. a
+```{r}
+trial_ps <- subset_taxa(sub_bacteria_reads,  !grepl("Unclassified", tax_table(sub_bacteria_reads)[, "Phylum"]))
+trial_ps <- aggregate_taxa(trial_ps, "Phylum")
+trial <- as.data.frame(trial_ps@tax_table)
+class(trial)
+ntaxa(trial_ps)
+```
+
+
+#view number of reads classified into domains i.e fungi, bacteria, viruses, protists, archaea
+```{r}
+sample_sums(phyloseq_combined_reads)
+
+```
+
+
+
+######################################ABSOLUTE AND RELATIVE ABUNDACNES CALCULATED#########################################################################
+
+#Relative abundance 
+
+```{r}
+
+
+ps_phylum <- tax_glom(phyloseq_combined_reads, taxrank = "Phylum")
+phylum_10 <- names(sort(taxa_sums(ps_phylum),decreasing = TRUE)[1:10])
+ps_10 <- prune_taxa(phylum_10, phyloseq_combined_reads)
+#phyloseq::tax_table(ps_10)
+
+p <- phyloseq::psmelt(ps_10) %>% 
+  ggplot(data = ., aes(x = status, y = Abundance, fill = Phylum)) +
+  geom_boxplot(outlier.shape  = NA) +
+  geom_jitter(aes(color = Phylum), height = 0, width = .2) +
+  labs(x = "", y = "Abundance\n") +
+  facet_wrap(~ Phylum, scales = "free")+
+  ggtitle("Boxplot showing top taxa by Absolute abundance at class level")+
+  theme(plot.title = element_text(hjust = 0.5))
+
+
+p
+ggsave("17th_April_Absolute_Boxplot_combined_top_phyla.png", plot = p, height = 8, width = 10)
+```
+
+
+```{r}
+phyloseq_filtered <- subset_taxa(phyloseq_combined_reads,  !grepl("Unclassified", tax_table(phyloseq_combined_reads)[, "Genus"]))
+plot <- ampvis2::amp_boxplot(amp_load(phyloseq_filtered), group_by = "status", tax_aggregate = "Genus", plot_log = T,tax_show = 30)+
+ theme_bw(base_size = 12, base_family = "Sans-serif")+
+  theme(axis.text = element_text(size=13))
+plot
+```
+
+
+
+
+
+
+
+
+
+########################################RELATIVE ABUNDANCES#################################################################################################
+
+#combined relative abundances
+
+
+*****************************************************************************************************************************************************************************************************************************************************************
+                                               ##############################COMBINED READ RELATIVE ABUNDANCS###############################################
+
+
+```{r}
+colors <- c("#97B065", "#B93838", "#83AAF0", "#E2AA48", "#A9A3D2", "#797900", "#F4BCE6", "#84F4F6", "#9AD63B", "#A285F5", "#D2B48C","#4EA24E" ,"#465569", "#9C669C" ,"azure3" )
+```
+
+
+#Combined phyloseq object .
+```{r}
+my_data_yt <- psmelt(phyloseq_combined_reads)
+
+
+top_25_genera <- my_data_yt %>%
+  group_by(Domain) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Domain %in% top_25_genera$Domain)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Domain)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  scale_fill_brewer(palette = "Paired") + 
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+  theme(axis.text.x = element_text(angle = 0, hjust = 1)) +
+  
+ # ggtitle("     Barplot showing top phyla in cashew datasets ")+
+   theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+
+ggsave("domains.png", p, dpi = 300, height = 8, width = 10)
+p
+
+
+```
+
+```{r}
+getwd()
+```
+
+
+```{r}
+my_data_yt <- psmelt(phyloseq_combined_reads)
+
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  scale_fill_brewer(palette = "Paired") + 
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+  theme(axis.text.x = element_text(angle = 0, hjust = 1)) +
+  
+ # ggtitle("     Barplot showing top phyla in cashew datasets ")+
+   theme_bw(base_size = 16, base_family = "Sans-serif")
+p
+
+ggsave("combined_phyum_rel.png", p, dpi = 300, height = 8, width = 10)
+```
+
+http://127.0.0.1:20103/graphics/da914a1f-9d3f-4abd-a147-aea6419fde76.png
+##########################################################################################################################################################################################################################################################################################################################################################################################################################COMPSOTIONAL ANALYSIS  BASED ON RELATIVE ABUNDANCE FOR BACTERIAL DOMAIN
+
+
+
+
+#Realtive abundance bacteria domain plots at genus level
+```{r}
+
+
+my_data_yt <- psmelt(sub_bacteria_reads)
+my_data_yt$Genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors)  + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("bac_genus.png", p, dpi = 300, height = 8, width = 10)
+
+```
+
+
+
+#Realtive abundance bacteria domain plots at phylum  level
+
+```{r}
+my_data_yt <- psmelt(sub_bacteria_reads)
+my_data_yt$Phylum=ifelse(grepl("unclassified", my_data_yt$Phylum, ignore.case = TRUE), "Unclassified", my_data_yt$Phylum)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors) +
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+ggsave(plot = p,  filename = "29th_April_combined_phyla.png",  height = 8, width = 10)
+
+p
+```
+
+
+#Realtive abundance bacteria domain plots at Family level
+```{r}
+my_data_yt <- psmelt(sub_bacteria_reads)
+my_data_yt$Family=ifelse(grepl("unclassified", my_data_yt$Family, ignore.case = TRUE), "Unclassified", my_data_yt$Family)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Family) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Family %in% top_25_genera$Family)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Family)) + 
+  geom_bar(stat = "identity", position = "fill")+
+  
+  #scale_fill_manual(values = colors) + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+```
+####################################################################################################################################################################################################################
+
+
+
+#compositional analysis of fungi domain based on relative abundance at phylum level
+
+```{r}
+
+
+my_data_yt <- psmelt(sub_fungi_reads)
+my_data_yt$Phylum=ifelse(grepl("unclassified", my_data_yt$Phylum, ignore.case = TRUE), "Unclassified", my_data_yt$Phylum)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors) +
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+ggsave(plot = p,  filename = "29th_April_combined_phyla.png",  height = 8, width = 10)
+p
+
+```
+
+
+
+#compositional analysis of fungi domain based on relative abundance at Genus level
+```{r}
+my_data_yt <- psmelt(sub_fungi_reads)
+my_data_yt$Genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors)  + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("fungi_genus.png", p, dpi = 300, height = 8, width = 10)
+```
+
+
+#compositional analysis of fungi domain based on relative abundance at Family level
+```{r}
+my_data_yt <- psmelt(sub_fungi_reads)
+my_data_yt$Family=ifelse(grepl("unclassified", my_data_yt$Family, ignore.case = TRUE), "Unclassified", my_data_yt$Family)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Family) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Family %in% top_25_genera$Family)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Family)) + 
+  geom_bar(stat = "identity", position = "fill")+
+  
+  #scale_fill_manual(values = colors) + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("fungi_family.png", p, dpi = 300, height = 8, width = 10)
+```
+
+
+
+####################################################################################################################################################################################################################
+#compositional analysis of viruses domain based on relative abundance at phylum level
+
+```{r}
+
+
+my_data_yt <- psmelt(sub_viruses_reads)
+my_data_yt$Phylum=ifelse(grepl("unclassified", my_data_yt$Phylum, ignore.case = TRUE), "Unclassified", my_data_yt$Phylum)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors) +
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("viruse_phylum.png", p, dpi = 300, height = 8, width = 10)
+```
+
+
+#compositional analysis of viruses domain based on relative abundance at Genus level
+
+```{r}
+my_data_yt <- psmelt(sub_viruses_reads)
+my_data_yt$Genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors)  + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+
+#compositional analysis of viruses domain based on relative abundance at Family level
+
+```{r}
+my_data_yt <- psmelt(sub_viruses_reads)
+my_data_yt$Family=ifelse(grepl("unclassified", my_data_yt$Family, ignore.case = TRUE), "Unclassified", my_data_yt$Family)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Family) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Family %in% top_25_genera$Family)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Family)) + 
+  geom_bar(stat = "identity", position = "fill")+
+  
+  #scale_fill_manual(values = colors) + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+
+#compositional analysis of viruses domain based on relative abundance at Genus level
+
+```{r}
+my_data_yt <- psmelt(sub_viruses_reads)
+my_data_yt$Genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors)  + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+
+####################################################################################################################################################################################################################
+
+
+#compositional analysis of Archaea domain based on relative abundance at phylum level
+```{r}
+
+my_data_yt <- psmelt(sub_archaea_reads)
+my_data_yt$Phylum=ifelse(grepl("unclassified", my_data_yt$Phylum, ignore.case = TRUE), "Unclassified", my_data_yt$Phylum)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors) +
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("archaea_phylum.png", p, dpi = 300, height = 8, width = 10)
+```
+
+
+#compositional analysis of Archaea domain based on relative abundance at Genus level
+```{r}
+my_data_yt <- psmelt(sub_archaea_reads)
+my_data_yt$Genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors)  + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+```{r}
+sub_archaea_reads
+```
+
+
+```{r}
+my_data_yt <- psmelt(sub_archaea_reads)
+my_data_yt$Family=ifelse(grepl("unclassified", my_data_yt$Family, ignore.case = TRUE), "Unclassified", my_data_yt$Family)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Family) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Family %in% top_25_genera$Family)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Family)) + 
+  geom_bar(stat = "identity", position = "fill")+
+  
+  #scale_fill_manual(values = colors) + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+
+
+
+####################################################################################################################################################################################################################
+
+```{r}
+
+my_data_yt <- psmelt(sub_protists_reads)
+my_data_yt$Phylum=ifelse(grepl("unclassified", my_data_yt$Phylum, ignore.case = TRUE), "Unclassified", my_data_yt$Phylum)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Phylum) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Phylum %in% top_25_genera$Phylum)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Phylum)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  #scale_fill_manual(values = colors) +
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 16, base_family = "Sans-serif")
+
+
+p
+ggsave("protists_phylum.png", p, dpi = 300, height = 8, width = 10)
+
+
+```
+
+
+
+
+```{r}
+my_data_yt <- psmelt(sub_protists_reads)
+my_data_yt$genus=ifelse(grepl("unclassified", my_data_yt$Genus, ignore.case = TRUE), "Unclassified", my_data_yt$Genus)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Genus) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Genus %in% top_25_genera$Genus)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Genus)) + 
+  geom_bar(stat = "identity", position = "fill") + 
+  #facet_grid(~status, scales = "free_x", space = "free_x") + 
+  scale_fill_brewer(palette = "Paired") + 
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+  
+
+  
+  
+  
+```{r}
+my_data_yt <- psmelt(sub_protists_reads)
+my_data_yt$Family=ifelse(grepl("unclassified", my_data_yt$Family, ignore.case = TRUE), "Unclassified", my_data_yt$Family)
+
+top_25_genera <- my_data_yt %>%
+  group_by(Family) %>% 
+  summarize(total_abundance = sum(Abundance)) %>%  
+  arrange(desc(total_abundance)) %>% 
+  slice_head(n = 12)
+
+
+my_data_top25 <- my_data_yt %>%
+  filter(Family %in% top_25_genera$Family)
+
+
+p <- my_data_top25 %>%
+  ggplot(aes(x = status, y = Abundance, fill = Family)) + 
+  geom_bar(stat = "identity", position = "fill")+
+  
+  #scale_fill_manual(values = colors) + 
+  scale_fill_brewer(palette = "Paired")+
+  scale_y_continuous(name = "Relative Abundance", labels = scales::percent) + 
+ theme_bw(base_size = 14, base_family = "Sans-serif")
+
+
+p
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+#Domain level relative abundannces
+merged_higher_ps <- merge_samples(phyloseq_combined_reads, "status")
+higher_ps_relative <- phyloseq::transform_sample_counts(merged_higher_ps, function(x) 100* x/sum(x))
+higher_ps_superkingdom_rel <- microbiome::aggregate_taxa(higher_ps_relative, level = "Domain")
+higher_ps_superkigdom_df <- as.data.frame(otu_table(higher_ps_superkingdom_rel))
+mostAbundant(higher_ps_superkigdom_df)
+write.csv(mostAbundant(higher_ps_superkigdom_df), sep = "\t", "superkingdom_percent.tsv")
+
+```
+
+
+
+
+#Pylum level relative abundances across cashew leaf microbiome dataset 
+```{r}
+merged_higher_ps <- merge_samples(phyloseq_combined_reads, "status")
+higher_ps_relative <- phyloseq::transform_sample_counts(merged_higher_ps, function(x) 100* x/sum(x))
+higher_ps_phylum_rel <- microbiome::aggregate_taxa(higher_ps_relative, level = "Phylum")
+higher_ps_phylum_df <- as.data.frame(otu_table(higher_ps_phylum_rel))
+mostAbundant(higher_ps_phylum_df,20)
+```
+Lets see how many phyla present in the dataset
+```{r}
+ntaxa(higher_ps_phylum_rel)
+```
+How many genus represented 
+
+#Family level relative abundances across combined cashew leaf microbiome  dataset
+
+```{r}
+
+higher_ps_relative <- phyloseq::transform_sample_counts(merged_higher_ps, function(x) 100* x/sum(x))
+higher_ps_genus_rel <- microbiome::aggregate_taxa(higher_ps_relative, "Family")
+higher_ps_genus_df <- as.data.frame(otu_table(higher_ps_genus_rel))
+mostAbundant(higher_ps_genus_df, 20)
+```
+```{r}
+head(otu_table(higher_ps_genus_rel))
+```
+
+
+
+```{r}
+sample_sums(higher_ps)
+```
+
+
+
+
+
+#Lets view the outcome of the results
+```{r}
+
+relative_abund_df <- as.data.frame(otu_table(higher_ps))
+#view(relative_abund_df)
+```
+
+
+#Fungal domain relative abundance composition at the genus level
+```{r}
+merged_sub_fungi <- merge_samples(sub_fungi_reads, "status")
+fungi_rel <- phyloseq::transform_sample_counts(merged_sub_fungi, function(x) 100* x/sum(x))
+fungi_genus_rel <- microbiome::aggregate_taxa(fungi_rel, level = "Genus")
+fungi_relative_df_genus<- as.data.frame(otu_table(fungi_genus_rel))
+mostAbundant(fungi_relative_df_genus)
+
+```
+
+
+
+
+#Relative abundnaces across geographic location
+```{r}
+merged_sub_fungi <- merge_samples(subset_samples(phyloseq_combined_reads,status =="Control"),  "Location")
+fungi_rel <- phyloseq::transform_sample_counts(merged_sub_fungi, function(x) 100* x/sum(x))
+#fungi_rel <- phyloseq::transform_sample_counts(sub_fungi, function(x) 100* x/sum(x))
+fungi_phyla_rel <- microbiome::aggregate_taxa(fungi_rel, level = "Phylum")
+fungi_relative_df_genus <- as.data.frame(otu_table(fungi_phyla_rel))
+mostAbundant(fungi_relative_df_genus, 10)
+```
+
+
+```{r}
+merged_sub_fungi <- merge_samples(sub_fungi_reads , "status")
+fungi_rel <- phyloseq::transform_sample_counts(merged_sub_fungi, function(x) 100* x/sum(x))
+#fungi_rel <- phyloseq::transform_sample_counts(sub_fungi, function(x) 100* x/sum(x))
+fungi_phyla_rel <- microbiome::aggregate_taxa(fungi_rel, level = "Phylum")
+fungi_relative_df_phyla <- as.data.frame(otu_table(fungi_phyla_rel))
+mostAbundant(fungi_relative_df_phyla)
+```
+
+
+###############################################################################################################
+LETS HANDLE BACTERIA  
+
+#Phylum abundances in relatives
+
+```{r}
+merged_sub_bacteria <- merge_samples(phyloseq_combined_reads, "status")
+bac_rel <- phyloseq::transform_sample_counts(merged_sub_bacteria, function(x) 100* x/sum(x))
+#bac_rel <- phyloseq::transform_sample_counts(sub_bacteria, function(x) 100* x/sum(x))
+bac_phyla_rel <- microbiome::aggregate_taxa(bac_rel, level = "Phylum")
+
+bac_relative_df_phylum <- as.data.frame(otu_table(bac_phyla_rel))
+
+mostAbundant(bac_relative_df_phylum, 30)
+sample_sums(phyloseq_combined_reads)
+```
+
+
+
+#Bacteria genera in relative abundance from bacteria domain
+```{r}
+merged_sub_bacteria <- merge_samples(sub_bacteria_reads, "status")
+bac_rel <- phyloseq::transform_sample_counts(merged_sub_bacteria, function(x) 100* x/sum(x))
+bac_genus_rel <- microbiome::aggregate_taxa(bac_rel, level = "Genus")
+bac_relative_df_genus <- as.data.frame(otu_table(bac_genus_rel))
+mostAbundant(bac_relative_df_genus, 20)
+```
+
+
+#Most abundant bacteria family from bacteria domain alone
+```{r}
+merged_sub_bacteria <- merge_samples(sub_bacteria_reads, "status")
+bac_rel <- phyloseq::transform_sample_counts(merged_sub_bacteria, function(x) 100* x/sum(x))
+bac_family_rel <- microbiome::aggregate_taxa(bac_rel, level = "Family")
+bac_relative_df_family <- as.data.frame(otu_table(bac_family_rel))
+mostAbundant(bac_relative_df_family, 20)
+```
+
+```{r}
+merged_sub_fungi<- merge_samples(sub_fungi_reads, "status")
+fungi_rel <- phyloseq::transform_sample_counts(merged_sub_fungi, function(x) 100* x/sum(x))
+fungi_family_rel <- microbiome::aggregate_taxa(fungi_rel, level = "Family")
+fungi_relative_df_family <- as.data.frame(otu_table(fungi_family_rel))
+mostAbundant(fungi_relative_df_family,20)
+```
+
+
+
+
+
+###########################################################################################################
+
+Lets handle viruses
+```{r}
+merged_sub_virus <- merge_samples(sub_viruses_reads, "status")
+virus_rel <- phyloseq::transform_sample_counts(merged_sub_virus, function(x) 100* x/sum(x))
+virus_genus_rel <- microbiome::aggregate_taxa(virus_rel, level = "Genus")
+virus_relative_df_genus <- as.data.frame(otu_table(virus_genus_rel))
+
+
+SQMtools::mostAbundant(virus_relative_df_genus)
+```
+
+
+
+#Phylum relative abunndance across viruses domain
+
+```{r}
+merged_sub_virus <- merge_samples(sub_viruses_reads, "status")
+virus_rel <- phyloseq::transform_sample_counts(merged_sub_virus, function(x) 100* x/sum(x))
+virus_phylum_rel <- microbiome::aggregate_taxa(virus_rel, level = "Phylum")
+virus_relative_df_phylum <- as.data.frame(otu_table(virus_phylum_rel))
+
+
+SQMtools::mostAbundant(virus_relative_df_phylum)
+```
+
+
+
+
+
+
+
+
+###########################################################################################################
+#Lets handle protists.
+Genus level
+```{r}
+#merged_sub_protist <- subset_taxa(sub_fungi_read,  !grepl("Unclassified", tax_table(sub_archaea_reads)[, "family"]))
+merged_sub_protist <- merge_samples(sub_protists_reads, "status")
+protist_rel <- phyloseq::transform_sample_counts(merged_sub_protist, function(x) 100* x/sum(x))
+protist_genus_rel <- microbiome::aggregate_taxa(protist_rel, level = "Genus")
+protist_relative_df_genus <- as.data.frame(otu_table(protist_genus_rel))
+mostAbundant(protist_relative_df_genus,10)
+```
+
+
+
+
+#Phylum level relative abundances across protist domain
+```{r}
+merged_sub_protist <- merge_samples(sub_protists_reads, "status")
+protist_rel <- phyloseq::transform_sample_counts(merged_sub_protist, function(x) 100* x/sum(x))
+protist_phylum_rel <- microbiome::aggregate_taxa(protist_rel, level = "Genus")
+protist_relative_df_phylum <- as.data.frame(otu_table(protist_phylum_rel))
+mostAbundant(protist_relative_df_phylum)
+
+```
+
+
+
+#Relative abundances across protists domains  at Genus level...Instead of protists you can substitute with ps object from fungi , bacteria , virruses and bacteria 
+```{r}
+merged_sub_protist <- merge_samples(sub_archaea_reads, "status")
+protist_rel <- phyloseq::transform_sample_counts(merged_sub_protist, function(x) 100* x/sum(x))
+protist_phylum_rel <- microbiome::aggregate_taxa(protist_rel, level = "Phylum")
+protist_relative_df_phylum <- as.data.frame(otu_table(protist_phylum_rel))
+mostAbundant(protist_relative_df_phylum)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
