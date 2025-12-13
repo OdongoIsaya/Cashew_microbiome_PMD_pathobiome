@@ -1,0 +1,345 @@
+---
+title: "Isaya cashew preprocessing"
+author: "isaya odongo"
+date: "2024-10-07"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+```{r}
+```
+
+
+Requiremments
+#Create a working directory or project directory to work from
+#Install packages required
+phyloseq
+ampvis2
+vegan
+microbiome
+ggpubr
+RColorBrewer
+picante
+matrixStats
+GUniFrac
+microbiomeMarker
+SQMtools
+mia
+
+
+#Load various package required in analysis 
+```{r}
+library(tidyverse)
+
+library(phyloseq)
+library(ampvis2)
+library(vegan)
+library(microbiome)
+library(ggpubr)
+library(RColorBrewer)
+library(picante)
+library(matrixStats)
+library(GUniFrac)
+library(microbiomeMarker)
+library(SQMtools)
+
+library(mia)
+
+```
+
+#Get current working directory
+```{r}
+getwd()
+
+```
+
+
+#set working directory
+
+```{r}
+dir <- list.dirs("/home/odongo/odongo_data/sqm_reads_pl/output_tsv2",    full.names = TRUE, recursive = FALSE)
+
+```
+
+
+```{r}
+dir
+
+```
+
+
+#Load the directories dynamically
+```{r}
+ 
+  for (mydir in dir) {
+  # Get the base name of the directory
+  base_name <- basename(mydir)
+  
+  # Remove file extensions (if any) from the base name
+  file_name <- tools::file_path_sans_ext(base_name)
+  
+  # Create a dynamically named variable and assign the loaded data to it
+  assign(
+    paste0(file_name, "_sqm_object"),
+    loadSQMlite(mydir, tax_mode = 'prokfilter')
+  )
+}
+```
+
+
+****************************************************************************************************************************************************************************************************************************************************************
+LETS import sqm objects as phyloseq objects 
+
+```{r}
+#Step 1 Read metadata file into R env
+meta_tab <- read.table("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/r_programming_practice/isaya_metadata.txt", header = TRUE)
+rownames(meta_tab) <- meta_tab$sample_ID
+meta_tab <- meta_tab %>% 
+  select(-sample_ID)
+meta_tab <- sample_data(meta_tab)
+rownames(meta_tab)
+
+
+meta_tab$status[meta_tab$status =="PMD_sym"] <- "Powdery"
+```
+
+
+
+
+
+#USE SQM_TO_PHYLOSEQ to process sqm objects into various phyloseq objects and save as RDS. Loading every  domain at species level.
+#Possible to also create a phyloseq object at genus or higher level
+#Merge the ps objects into a single domain for each domain
+
+
+
+#Bacteria domain
+```{r}
+ctrl_Bacteria_sqm_ps <- SQM_to_phyloseq(ctrl_Bacteria_sqm_object,features = "species", md=meta_tab)
+sym_Bacteria_sqm_ps <- SQM_to_phyloseq(sym_Bacteria_sqm_object,features = "species", md=meta_tab)
+bacteria_ps <- merge_phyloseq(ctrl_Bacteria_sqm_ps, sym_Bacteria_sqm_ps)
+tax_table <- as.data.frame(tax_table(bacteria_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(bacteria_ps) <- tax_table
+bacteria_ps
+saveRDS(bacteria_ps, "bacteria_ps.RDS")
+```
+
+
+#Fungi domain 
+```{r}
+
+ctrl_Fungi_sqm_ps <- SQM_to_phyloseq(ctrl_Fungi_sqm_object,features = "species", md=meta_tab)
+sym_Fungi_sqm_ps <- SQM_to_phyloseq(sym_Fungi_sqm_object,features = "species", md=meta_tab)
+fungi_ps <- merge_phyloseq(ctrl_Fungi_sqm_ps, sym_Fungi_sqm_ps)
+tax_table <- as.data.frame(tax_table(fungi_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(fungi_ps) <- tax_table
+fungi_ps
+saveRDS(fungi_ps, "fungi_ps.RDS")
+
+```
+
+
+
+#Archaea domain
+```{r}
+ctrl_Archaea_sqm_ps <- SQM_to_phyloseq(ctrl_Archaea_sqm_object,features = "species", md=meta_tab)
+sym_Archaea_sqm_ps <- SQM_to_phyloseq(sym_Archaea_sqm_object,features = "species", md=meta_tab)
+archaea_ps <- merge_phyloseq(ctrl_Archaea_sqm_ps, sym_Archaea_sqm_ps)
+tax_table <- as.data.frame(tax_table(archaea_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(archaea_ps) <- tax_table
+archaea_ps
+saveRDS(archaea_ps, "archaea_ps.RDS")
+```
+```{r}
+getwd()
+
+```
+
+
+#Protists domain
+```{r}
+
+ctrl_Protists_sqm_ps <- SQM_to_phyloseq(ctrl_Protists_sqm_object,features = "species", md=meta_tab)
+sym_Protists_sqm_ps <- SQM_to_phyloseq(sym_Protists_sqm_object,features = "species", md=meta_tab)
+protists_ps <- merge_phyloseq(ctrl_Protists_sqm_ps, sym_Protists_sqm_ps)
+tax_table <- as.data.frame(tax_table(protists_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(protists_ps) <- tax_table
+protists_ps
+saveRDS(protists_ps, "protists_ps.RDS")
+```
+
+
+#Viruses domain
+```{r}
+
+ctrl_Viruses_sqm_ps <- SQM_to_phyloseq(ctrl_Viruses_sqm_object,features = "species", md=meta_tab)
+sym_Viruses_sqm_ps <- SQM_to_phyloseq(sym_Viruses_sqm_object,features = "species", md=meta_tab)
+viruses_ps <- merge_phyloseq(ctrl_Viruses_sqm_ps, sym_Viruses_sqm_ps)
+tax_table <- as.data.frame(tax_table(viruses_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(viruses_ps) <- tax_table
+viruses_ps
+saveRDS(viruses_ps, "viruses_ps.RDS")
+
+
+```
+
+
+#Save combined phyloseq object
+```{r}
+#Now lets save combined phyloseq object for cashew dataset
+phyloseq_cashew_dataset <- merge_phyloseq(fungi_ps, bacteria_ps, viruses_ps, archaea_ps, protists_ps)
+phyloseq_cashew_dataset
+saveRDS(phyloseq_cashew_dataset, "phyloseq_cashew_dataset.RDS")
+```
+```{r}
+list.files(pattern = "RDS")
+getwd()
+```
+
+```{r}
+####
+fungi_ps <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/fungi_ps.RDS")
+fungi_ps
+```
+
+
+
+#Removing prefixes from the taxonomic names across the ranks from domain to species
+#Working with control or asymptomatic health samples only
+```{r}
+control_ps <- merge_phyloseq(ctrl_Bacteria_sqm_ps, ctrl_Archaea_sqm_ps, ctrl_Viruses_sqm_ps, ctrl_Fungi_sqm_ps, ctrl_Protists_sqm_ps)
+tax_table <- as.data.frame(tax_table(control_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(control_ps) <- tax_table
+
+saveRDS(control_ps, "control_ps.RDS")
+```
+
+
+#Working with powdery symptomatic samples only
+```{r}
+powdery_ps <- merge_phyloseq(sym_Bacteria_sqm_ps, sym_Archaea_sqm_ps, sym_Viruses_sqm_ps, sym_Fungi_sqm_ps, sym_Protists_sqm_ps)
+tax_table <- as.data.frame(tax_table(powdery_ps)) %>% 
+  mutate(
+    Domain= gsub("^[a-z]_","", Domain),
+    Phylum = gsub("^[a-z]_","", Phylum),
+    Class = gsub("^[a-z]_","", Class),
+    Order = gsub("^[a-z]_","", Order),
+    Family = gsub("^[a-z]_","", Family),
+    Genus = gsub("^[a-z]_","", Genus),
+    Species = gsub("^[a-z]_","", Species)
+    
+  )
+tax_table <- as.matrix(tax_table)
+tax_table(powdery_ps) <- tax_table
+
+saveRDS(powdery_ps, "powdery_ps.RDS")
+powdery_ps
+```
+
+
+
+
+
+
+```{r}
+getwd()
+list.files(pattern = "RDS")
+
+
+```
+
+
+
+
+
+
+```{r}
+getwd()
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
