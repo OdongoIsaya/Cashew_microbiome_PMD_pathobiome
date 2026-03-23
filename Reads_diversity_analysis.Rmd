@@ -1,0 +1,1086 @@
+---
+title: "DIVERSITY_METRICS_OBJECTIVE1"
+author: "isaya odongo"
+date: "2025-02-13"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+#set working directory
+
+```{r}
+setwd("~/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/composition/DIVERSITY")
+```
+
+#Load  required packages
+
+```{r}
+library(tidyverse)
+library(phyloseq)
+library(ampvis2)
+library(vegan)
+library(matrixStats)
+library(ape)
+library(GUniFrac)
+library(ape)
+library(ggpubr)# stat compare means
+library(microbiome)
+library(RColorBrewer)
+library(pairwiseAdonis)
+library(DescTools)
+library(microViz)
+
+
+```
+
+
+#Load required phyloseq object into R for analysis
+```{r}
+higher_ps <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/phyloseq_cashew_dataset.RDS")
+
+higher_ps
+control_ps <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/control_ps.RDS")
+powdery_ps <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/powdery_ps.RDS")
+```
+
+
+
+
+#LETS CARRY OUT STATISTCAL DIVERSITY TEST AT GENUS LEVEL
+```{r}
+higher_ps_genus <- microbiome::aggregate_taxa(higher_ps, "Genus")
+higher_ps
+higher_ps_genus
+phyloseq_combined_reads
+```
+
+
+
+
+#Load domain level phyloseq objects for analysis
+
+```{r}
+#subset according to superkingdoms using prune_taxa () method in phyloseq
+#subset according to superkingdoms using prune_taxa () method in phyloseq
+
+
+
+sub_archaea_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/archaea_ps.RDS")
+saveRDS(sub_archaea_reads, "sub_archaea_reads.RDS")
+
+sub_bacteria_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/bacteria_ps.RDS")
+saveRDS(sub_bacteria_reads, "sub_bacteria_reads.RDS")
+
+sub_viruses_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/viruses_ps.RDS")
+saveRDS(sub_viruses_reads, "sub_viruses_reads.RDS")
+
+sub_fungi_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/fungi_ps.RDS")
+
+saveRDS(sub_fungi_reads, "sub_fungi_reads.RDS")
+
+
+sub_protists_reads <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/scripts/protists_ps.RDS")
+
+
+```
+
+
+
+```{r}
+sample_data(sub_protists_reads)
+```
+
+
+
+
+#lets create levels for comparsion powdery and control samples
+```{r}
+#Lets prepare comparison pairs for stat_compare_means()
+melted_ps <- psmelt(higher_ps)
+#pairs_level <- combn(seq_along(lev), 2, simplify = FALSE,FUN=function(i) lev(i))
+
+melted_ps$status <- as.factor(melted_ps$status)
+
+lev_status <- levels(melted_ps$status)
+#Make pairs that will be needed for comparison
+pairs_level_status <- combn(seq_along(lev_status), 2, simplify = FALSE,FUN=function(i) lev_status[i])
+pairs_level_status
+```
+* Shannon
+Focus: Measures both richness (number of taxa, e.g., OTUs or genera) and evenness (how evenly reads are distributed across taxa). It’s sensitive to rare species because it uses the natural logarithm, giving more weight to the presence of less abundant taxa.
+Interpretation: Higher means greater diversity (more taxa and/or more even distribution). Values typically range from 0 (one dominant species) to ~5 (highly diverse).
+Shannon does give more weight to rare taxa via the natural logarithm , making it sensitive to their presence, while Simpson, with its squared proportions (
+emphasizes dominant taxa. However, Shannon doesn’t focus solely on rare taxa—it balances richness and evenness, while Simpson prioritizes evenness and dominance. Your idea is solid, just needs a tweak for accuracy.
+
+
+
+#Lets plot shannon and Simpson diversity metrics..
+
+```{r}
+
+p <- higher_ps_genus %>% 
+ plot_richness(x="status", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+   stat_compare_means(vjust = 0.2, method = "wilcox.test")+
+  stat_compare_means(size = 0.1)+
+ 
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))+
+  theme_bw(base_size = 20, base_family = "Sans-serif")
+  
+p
+ggsave("boxplot_status_diversity_combined_.png", p,  width = 10, height = 6 ,dpi = 300)
+#ggsave("11th_boxplot_status_diversity_combined_.png", plot = p, width = 10, height = 8)
+```
+
+```{r}
+getwd()
+```
+
+
+#Plotting alpha diversity across status group. Change to other domain ps object to plot their diversity. 
+
+```{r}
+p <- aggregate_taxa(sub_bacteria_reads, "Genus") %>%  #Change ps object to domain interested in e.g sub_fungi_reads
+ plot_richness(x="status", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+   stat_compare_means(vjust = 0.2, method = "wilcox.test")+
+  stat_compare_means(size = 0.1)+
+ 
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))+
+  theme_bw(base_size = 20, base_family = "Sans-serif")
+  
+p
+  
+  
+p
+
+
+```
+
+
+#Archaea domain diversity
+
+```{r}
+p <- microbiome::aggregate_taxa(microbiome::transform(sub_archaea_reads,"compositional"), "Genus") %>% 
+  
+  plot_richness(x="status", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+   stat_compare_means(vjust = 0.2, method = "wilcox.test")+
+  stat_compare_means(size = 0.1)+
+ 
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))+
+  theme_bw(base_size = 12, base_family = "Sans-serif")
+
+p
+#ggsave("11th_boxplot_status_diversity_protists_.png", plot = p, width = 10, height = 8)
+```
+
+
+
+#PMD)_sym have higher diversity with consitiency number of species indiviudual--More species present in PMD as compared to control samples
+# Samples groups as control are diverse as indidicated by the large interquartile ranges.This samples have diverse communities.Control samples are highly rich 
+
+
+#ALPHA DIVERSITY WITH LOCATION AS A COVARIATE 
+Lets create first the comparsion pair usiing stat_compare_means()
+
+```{r}
+#Lets prepare comparison pairs for stat_compare_means()
+melted_ps <- psmelt(higher_ps)
+#pairs_level <- combn(seq_along(lev), 2, simplify = FALSE,FUN=function(i) lev(i))
+
+melted_ps$Location <- as.factor(melted_ps$Location)
+
+lev <- levels(melted_ps$Location)
+#Make pairs that will be needed for comparison
+pairs_level <- combn(seq_along(lev), 2, simplify = FALSE,FUN=function(i) lev[i])
+pairs_level
+ 
+
+```
+
+
+#Analysis and visualiztion for alpha diversity across status groups in bacteria domain 
+```{r}
+p <- aggregate_taxa(higher_ps_genus, "Genus") %>% 
+  plot_richness(x="Location", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = Location), show.legend = TRUE)+
+  stat_compare_means(comparisons = pairs_level,vjust = 0.3, method = "wilcox.test")+
+  stat_compare_means(size = 0.1)+
+   theme_bw(base_size = 14, base_family = "Sans-serif")
+ 
+p
+ggsave("combined_alpha_diversity_geographic.png", plot = p, width = 10, height = 8)
+```
+
+
+
+#significance of alpha diversity
+
+```{r}
+set.seed(12345)
+my_sample_meta <- sample_data(phyloseq_combined_reads_genus) %>%
+  data.frame() %>%
+  mutate(SampleID = rownames(.)) 
+
+higher_ps_rarefied <- phyloseq::rarefy_even_depth(phyloseq_combined_reads_genus, rngseed = 12345, replace = FALSE)
+
+alpha_diver_combined <- estimate_richness(higher_ps_rarefied, measures = c("Observed","Shannon", "Simpson")) %>% 
+  rownames_to_column(var ="SampleID") %>% 
+  dplyr::left_join(my_sample_meta, by = "SampleID")
+```
+
+
+
+#statistical test for alpha diversity  using Kruskal.test and wilcox.test for location and status groups respectively
+```{r}
+alpha_diver_combined
+```
+```{r}
+wilcox.test(Shannon ~status ,data = alpha_diver_combined)
+kruskal.test(Shannon ~Location ,data = alpha_diver_combined)
+```
+
+
+
+
+
+
+
+
+#Alpha diversity across fungi domain.....substitute 
+
+```{r}
+ps_rare_fungi <- phyloseq::rarefy_even_depth(sub_fungi_reads, rngseed = 123, replace = FALSE)
+
+alpha_diver_fungi <- estimate_richness(ps_rare_fungi, measures = c("Observed","Shannon", "Simpson")) %>% 
+  rownames_to_column(var ="SampleID") %>% 
+  dplyr::left_join(my_sample_meta, by = "SampleID")
+alpha_diver_fungi
+```
+#Run wilcox test and kruskal wallis
+```{r}
+kruskal_fungi <- kruskal.test(Simpson ~Location, data=alpha_diver_fungi )
+kruskal_fungi
+```
+
+
+
+
+
+##################################################  BETA DIVERISTY ANALYSIS  ##############################################################################
+
+#IMplemetation of beta diversity using ampvis package
+
+
+```{r}
+#Aggregate ps object at genus level
+phyloseq_combined_reads_genus <- aggregate_taxa(higher_ps, "Genus")
+phyloseq_combined_reads_genus
+```
+
+
+
+#Create ampObject from the aggregate ps object
+
+```{r}
+#HEATMAPS AND BOXPLOTS REQUIRES TRANSFROEMD DATASETS
+sub_fungi_reads <- aggregate_taxa(sub_fungi_reads, "Genus")
+
+meta_df <- as.data.frame(sample_data(sub_fungi_reads))
+
+meta_df <- as.data.frame(meta_df)
+class(meta_df) <- "data.frame"
+meta_df <- rownames_to_column(meta_df, var = "sample_ID")
+
+otu_df <- as.data.frame(otu_table(sub_fungi_reads))
+#cretae column named OTU in otu_df
+otu_df <- otu_df %>% 
+  rownames_to_column("OTU") %>% 
+  mutate("rownames"=OTU) %>% 
+  column_to_rownames("rownames")
+
+tax_df <- as.data.frame(tax_table(sub_fungi_reads))
+tax_df <- mutate(tax_df, "OTU" = Genus)
+
+ds <- amp_load(otutable = otu_df, metadata = meta_df, taxonomy = tax_df)
+ds
+
+```
+
+
+
+#NMDS ordination using bray  curtis distance
+
+```{r}
+
+set.seed(12345)
+
+p <- amp_ordinate(ds, filter_species = 0,type = "nmds", distmeasure = "bray", sample_color_by = "status", sample_colorframe = "status" ,transform = "none", sample_colorframe_label = "status", species_plot = F, sample_trajectory = "Location", sample_label_by = "sample_ID", species_label_taxonomy = "Genus", envfit_textcolor = "darkred")+
+  #ggtitle("Microbial Community Structure: PCoA based on  Bray-Curtis Distance")+
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))+
+  theme_bw()
+p
+ggsave("nmds plots_using_bray_dist_wth_transformation.png", plot=p, height = 8, width=10)
+
+```
+
+
+
+
+
+
+
+
+When performing nMDS or PCoA (aka mMDS) it is not recommended to also use data transformation as this will obscure the chosen distance measure
+
+#PCOA ordination based on bray-curtis ordination
+```{r}
+p <- amp_ordinate(ds, filter_species = 0, type = "pcoa", distmeasure = "bray", sample_color_by = "status", sample_colorframe = "status" , transform = "none", sample_colorframe_label = "status", sample_trajectory = "status", sample_label_by = "sample_ID")+
+ 
+ 
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+ theme(legend.text = element_text(size=12))+
+  theme(axis.text.x = element_text(angle = 0, hjust = 1,size = 12))+
+  theme(legend.text = element_text(size = 12))+
+  theme_bw(base_size = 14,base_family = "Sans-serif")
+  
+  
+
+
+p
+ggsave("30th_combined_pcoa_plots_using_aitchison_dist_hellinger.png", plot=p, height = 10, width=8)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+###########################  STATITSICAL SIGNIFCANCE TEST FOR BETA DIVERSITY USING PERMANOVA  ###########################
+
+```{r}
+view(tax_table(higher_ps))
+```
+
+
+
+PERMANOVA
+```{r}
+phyloseq_reads_genus <- microbiome::aggregate_taxa(higher_ps, "Genus")
+
+
+#phyloseq_reads_genus <- prune_taxa(taxa_sums(phyloseq_reads_genus) > 1, phyloseq_reads_genus) 
+phyloseq_reads_genus 
+
+
+higher_ps_rel <- microbiome::transform(higher_ps_genus, "compositional") 
+otu_tab_rel <- microbiomeMarker::abundances(higher_ps_rel)
+meta_tab <- microbiome::meta(higher_ps_rel)
+otu_tab_rel_T <- t(otu_tab_rel)
+
+
+
+```
+
+#Perform PERMANOVA
+#step 1. sequential analysis
+
+
+```{r}
+higher_ps_rel
+```
+
+```{r}
+#Get metadata
+meta_tab <- meta(higher_ps_genus)
+
+#Merge phyloseq object to a genus level
+
+higher_ps_genus <- aggregate_taxa(higher_ps, "Genus")
+
+#convert phyloseq object into relative abundances then extract abundance table..
+higher_ps_genus_rel <- microbiome::transform(higher_ps_genus, "compositional")
+
+Abund_tab <- abundances(higher_ps_genus_rel)
+Abund_tab_t  <- t(Abund_tab)
+
+
+#Create a distance matrix based on bray method
+BC <- vegdist(Abund_tab_t, method = "bray")
+BC
+
+```
+
+
+```{r}
+sample_sums(higher_ps)
+```
+
+
+
+#Permanova tests whether the group centroids are significanlty separated  in multivariate space.
+#Ask yourself if the centroids are far enough to be statistically siginficant
+
+```{r}
+set.seed(12345)
+adonis_BC <- adonis2(Abund_tab_t ~status, data = meta_tab, by =NULL)
+
+  #rownames_to_column("Variable")
+#write_tsv(adonis_BC, "adonis_BC.tsv" )
+adonis_BC
+```
+
+
+
+*****************************************************************************************************************************************************************************************************************************************************************
+
+#ESTIMATE BETA DIVERSITY WITH ALL TERMS CONSIDERED TOGETHER.Estimation of beta diversity 
+```{r}
+adonis2(Abund_tab_t ~status + Location, data = meta_tab, method = "bray", by="term")# overall sigificance with all terms together
+```
+
+
+
+
+
+
+
+
+
+#HOMOGEINTY TEST USING PERMUTEST
+PERMANOVA ASSUMES HOMOGENOESM DISPERSION ACROSS GROUPS
+#Dispersion refers to the spread or variability of data  points aroubd their group centroid .
+#It is a measure of how tightly or loosely the samples within a group clusters
+ances: The function calculates the Euclidean distances from each sample to its group centroid after reducing non-Euclidean distances to principal coordinate
+
+#Dispersion represnts consistence within the sample groups. Low dispersion means samples are similar to each other(homogenous), while high dispersion means more heterogeinty.
+
+#Signficance differences means some groups are more variable than the others, which affects how you interpret the centroid or PERMANOVA outcome
+
+
+#High dispersion  due to disruption 
+
+#LOcation effect --> PERMANOVA (Holds if dispersions are similar across groups)--If dispersion is signficant , then PEERMANOVA represents also  variability due to dispersion
+Betadisper tests whether dispersions around centroids are siginficantly different between groups
+
+#PMD_sym distances are small inidcating low dispersion
+#CTRL distances are huge indicating higher dispersion
+```{r}
+
+dist_taxonomy <- vegan::vegdist(t(abundances(phyloseq_reads_genus))) #calculating distance matrix
+dispersion_taxonomy <- vegan::betadisper(BC, meta_tab$status) #calculating the multivariate dispersions
+dispersion_taxonomy$distances
+```
+
+#PERFORM HOMOGENIETY TEST USING PERMUTATION TEST
+```{r}
+dispersion_test <- permutest(dispersion_taxonomy, pairwise = T, permutations = 999)
+print(dispersion_test)
+```
+Dispersion differs significantly between the two pairs of groups PMD_sym and control
+ctrl samples have higher variability in their microbiome indicating higher distances from the centroids than PMD_sym samples
+PMD disrupts and diminishes microbial communities leading to low variabiltiy in microbial compositions
+PMD has low dispesion indicating microbe compsotion is more similar--HIGHER DISPESION. Loss of diversity or taxa
+PMD infection reduces that variabiltiy of microbial community and stabilises the dispesrion as shown by low variabilty ,perhaps a tighter community enhances survival rate of colonising microbe(p value 0.001389).
+
+PERMANOVA is influenced by varaibilty seen in PMD . PMD infection plays a role in shaping microbial compositions
+THere is need for study to insvestigate pairs driving centroid and varaibility shifts
+
+
+
+
+
+
+ ############################################################################################################################################################
+```{r}
+
+```
+
+
+
+```{r}
+disp_trial <- vegan::betadisper(dist_taxonomy, meta_tab$Location)
+permutest(disp_trial, pairwise=T, permutations=999)
+```
+
+
+
+
+***********************************************************************************************************************************************************************************************************************************************************************************************
+
+
+
+
+
+#REASONS AS TO WHY I WILL PROCEED WITH IDENTIFYING CORE TAXAS
+
+Understanding Community Structure:
+Identifying core taxa can provide insights into the fundamental structure of microbial communities, even in the absence of significant differences. It helps to understand which taxa are consistently present across samples, indicating their potential ecological importance.
+Functional Insights:
+Core taxa often play essential roles in ecosystem functions and stability. By identifying these taxa, you can explore their functional contributions, which may be relevant even if community composition does not differ significantly.
+Hypothesis Generation:
+Core taxa can serve as a basis for generating new hypotheses or guiding future research. For instance, you may identify specific taxa that could be further studied for their roles in health or disease, regardless of the statistical significance of your current findings.
+Exploring Variability:
+The absence of significant differences does not necessarily mean that there are no meaningful ecological patterns. Identifying core taxa allows for exploration of variability within the community that may not be captured by traditional statistical tests.
+Potential for Future Analysis:
+Core taxa analysis can provide a foundation for future studies. If subsequent experiments yield different results or if additional data becomes available, having a defined set of core taxa can help contextualize those findings.
+
+
+
+
+
+
+
+
+
+
+
+
+#he calculation of distance/dissimilarity matrices mainly involves three packages: matrixStats, vegan, and GUniFrac.
+#The GUniFrac package is also able to calculate the unweighted and weighted UniFrac and variance-adjusted weighted 
+UniFrac distances
+
+
+
+######################################FUNCTION BETA DIVIERSITY#############################################
+
+
+#COMBINED KEGGS FROM FUNGI, BACTERIA, VIRUSES AND PROTISTS
+```{r}
+combined_keggs <- readRDS("/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/function/combined_keggs.RDS")
+
+```
+
+
+
+```{r}
+combined_keggs <- as.data.frame(combined_keggs) %>% 
+  select(KLF_CTRL,KWL_CTRL,LMU_CTRL,KWL_SYM,KLF_SYM,LMU_SYM)
+colnames(combined_keggs)
+```
+
+```{r}
+meta_tab <- meta(phyloseq_combined_reads)
+rownames(meta_tab)
+```
+```{r}
+#Create a phyloseq object from the data
+combined_kegg_ps <-phyloseq(otu_table(as.matrix(combined_keggs), taxa_are_rows = T), sample_data(meta_tab)) 
+```
+
+```{r}
+sample_sums(combined_kegg_ps)
+```
+
+
+
+
+
+#Transform the data  into compositional
+```{r}
+combined_kegg_ps_rel <- microbiome::transform(combined_kegg_ps, "compositional")
+combined_kegg_abundances <- abundances(combined_kegg_ps_rel)
+```
+
+
+######################################################################################
+                       ALPHA DIVIERSITY
+                       
+```{r}
+melted_ps <- psmelt(combined_kegg_ps)
+
+
+melted_ps$status <- as.factor(melted_ps$status)
+
+lev_status <- levels(melted_ps$status)
+
+pairs_level_status <- combn(seq_along(lev_status), 2, simplify = FALSE,FUN=function(i) lev_status[i])
+pairs_level_status
+```
+                       
+                       
+```{r}
+p <- combined_kegg_ps_rel %>% 
+ plot_richness(x="status", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+   stat_compare_means(vjust = 0.2, method = "wilcox.test")+
+  stat_compare_means(size = 0.1)+
+ 
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))+
+  theme_bw(base_size = 20, base_family = "Sans-serif")
+  
+p
+ggsave("boxplot_status_diversity_combined_.png", p,  width = 10, height = 6 ,dpi = 300)
+#ggsave("11th_boxplot_status_diversity_combined_.png", plot = p, width = 10, height = 8)
+
+ggsave("keggs_orthologs_alpha.png", p, height = 8, width = 10)
+```
+
+
+
+
+
+#Comparison loaction pairs for KO
+```{r}
+melted_ps <- psmelt(higher_ps)
+
+
+melted_ps$Location <- as.factor(melted_ps$Location)
+
+lev_location <- levels(melted_ps$Location)
+
+pairs_level <- combn(seq_along(lev_location), 2, simplify = FALSE,FUN=function(i) lev_location[i])
+pairs_level
+```
+
+
+```{r}
+getwd()
+```
+
+
+```{r}
+p <- combined_kegg_ps %>% 
+  plot_richness(x="Location", measures = c("Shannon","Simpson"))+
+  geom_boxplot(aes(fill = Location), show.legend = TRUE)+
+  #geom_jitter()+
+  stat_compare_means(comparisons = pairs_level,    vjust = .3, method = "wilcox.test")+
+  #ggtitle("Boxplot showing shannon and simpson indecies across status groups")+
+ 
+  theme_bw(base_size = 14,base_family = "Sans-serif")
+  
+  
+p
+ggsave("alpha_diversity_kegg_location.png", p, width = 10, height = 8)
+```
+  
+#Test for alpha diversity significance
+```{r}
+meta_tab <- meta(combined_kegg_ps) %>% 
+  rownames_to_column("sample_ID")
+alpha_diversity_combined_kegg_fun <- estimate_richness(combined_kegg_ps, measures = c("Shannon", "Simpson")) %>% 
+  rownames_to_column("sample_ID") %>% 
+  dplyr::left_join(meta_tab, by="sample_ID")
+```
+   
+   
+#Alpha diversity scores  across status groups                       
+```{r}
+alpha_diversity_combined_kegg_fun
+```
+#
+
+test with kruskal wallis
+```{r}
+kruskal.test(Shannon ~status , data = alpha_diversity_combined_kegg_fun)
+```
+
+#test for diversity
+```{r}
+kruskal.test(Simpson ~status , data = alpha_diversity_combined_kegg_fun)
+```
+
+
+
+
+
+#BETA DIVERSITY
+create ampvis2 object for ordination
+
+
+```{r}
+
+```
+
+
+
+#create ampvis2 object using abundance table and metadata
+```{r}
+
+combined_kegg_ampObj <- amp_load(otutable = combined_keggs, metadata = meta_tab, taxonomy = NULL)
+
+
+
+```
+
+
+```{r}
+combined_kegg_ampObj
+```
+
+
+
+
+
+
+#ORDINATION PLOT FOR BETA DIVERSITY FOR COMBINED_KEGG ORTHOLOGIES
+
+
+```{r}
+set.seed(12)
+p <- amp_ordinate(combined_kegg_ampObj,filter_species = 0, type = "pcoa", distmeasure = "bray", sample_color_by = "status", sample_colorframe = "status" ,transform = "none", sample_colorframe_label = "status", sample_trajectory = "Location", sample_label_by = "sample_ID", species_label_taxonomy = "Genus")+
+  
+  
+
+  theme(plot.title = element_text(hjust = 0.1, size = 10))+
+  theme(plot.title.position= 'plot' )+
+  theme(plot.caption.position = 'plot')+
+ theme(legend.text = element_text(size=12))+
+  theme(axis.text.x = element_text(angle = 0, hjust = 1,size = 12))+
+  theme(legend.text = element_text(size = 12))+
+  theme_bw(base_size = 14,base_family = "Sans-serif")
+  
+  
+
+p
+ggsave("keggs_ordination_pcoa.png", p, height = 10, width = 8)
+```
+```{r}
+?amp_boxplot()
+```
+
+
+```{r}
+plot <-  ampvis2::amp_boxplot(combined_kegg_ampObj, group_by = "status", plot_type = "boxplot", tax_show = 30, tax_empty = "OTU", normalise = T )
+plot
+```
+
+
+#statistical test for  combined_keggs permanova
+#Done sequntial with terms
+
+
+
+```{r}
+combined_kegg_ps_rel <- microbiome::transform(combined_kegg_ps, "compositional")
+combined_kegg_abundances_T <-t(abundances(combined_kegg_ps_rel))
+```
+
+
+```{r}
+sim_matrix_beta_kegg <- list(BC_kegg=vegdist(combined_kegg_abundances_T, method = "bray"),
+                        JAC_kegg=as.matrix(vegdist( combined_kegg_abundances_T, method = "jaccard",binary = TRUE)),
+                        SOR_kegg=as.matrix(vegdist(combined_kegg_abundances_T, method = "bray", binary = TRUE))
+                        )
+head(sim_matrix_beta_kegg)
+```
+
+
+
+
+
+
+```{r}
+set.seed(12345) 
+combined_keggs_bray <- vegan::adonis2(sim_matrix_beta_kegg$BC_kegg ~status +Location,  data = meta_tab,  permutations = 999, by=NULL)
+combined_keggs_bray
+```
+
+
+#OVERALL STATISTICAL TEST OF BETA DIVERISTY
+
+```{r}
+combined_keggs_bray_status <- vegan::adonis2(sim_matrix_beta_kegg$BC_kegg ~status+Location, data = meta_tab,  permutations = 999,   by="margin")
+combined_keggs_bray_status
+```
+```{r}
+combined_keggs_bray_Location <- vegan::adonis2(sim_matrix_beta_kegg$BC_kegg ~Location, data = meta_tab,  permutations = 999,   by=NULL)
+combined_keggs_bray_Location
+```
+
+
+#Homogeinety test for group dispersion using permtest and betadisper
+
+```{r}
+#jac <- as.dist(sim_matrix_beta_kegg$JAC_kegg)
+dispersion_kegg <- vegan::betadisper(sim_matrix_beta_kegg$BC_kegg, meta_tab$status) #calculating the multivariate dispersions
+permutest(dispersion_kegg,  permutations = 999,pairwise = T)
+```
+
+
+
+```{r}
+
+```
+
+
+
+
+
+
+
+#homogenity test using permuation tests
+```{r}
+permutest(dispersion_kegg, pairwise = T, permutations = 999)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+fungi_abund2 <- readRDS("~/Documents/Documents/ProjectPapers/Tools documentation/functional_analysis _obj2/fungi_kegg.RDS")
+fungi_abund2 <- fungi_abund2 %>% 
+  as.data.frame()
+class(fungi_abund2)
+meta_tab <- microbiome::meta(sub_fungi)
+
+
+```
+
+
+```{r}
+#Check if colnames in abund table match rownames in meta data
+all(colnames(fungi_abund2)==rownames(meta_tab))
+```
+
+```{r}
+fungi_abund2 <- fungi_abund2 %>% 
+  select("KLF_CTRL", "KLF_SYM"  ,"KWL_CTRL" ,"KWL_SYM"  ,"LMU_CTRL", "LMU_SYM")#reordering column names in abund table to match rownames in meta_tab
+
+
+meta_tab <- microbiome::meta(sub_fungi)
+fungi_abund_ps <- phyloseq(otu_table(fungi_abund2, taxa_are_rows = T), sample_data(meta_tab))
+fungi_abund_ps_rel <- microbiome::transform(fungi_abund_ps, "compositional")
+fungal_kegg_abundance <- abundances(fungi_abund_ps_rel)
+
+```
+
+
+#PART A : ALPHA DIVIERSITY
+```{r}
+p <- fungi_abund_ps %>% 
+   plot_richness(x="status", measures = c("Observed", "Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+  geom_jitter()+
+  stat_compare_means(vjust = 1, method = "wilcox.test")+
+  ggtitle("Boxplot showing alpha diversities for fungal keggs")+
+  theme(plot.title = element_text(hjust = 0.5))+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))
+p
+```
+
+
+```{r}
+meta_tab <- meta(fungi_abund_ps) %>% 
+  rownames_to_column("sample_ID")
+alpha_diversity_fungi_fun <- estimate_richness(fungi_abund_ps, measures = c("Observed","Shannon", "Simpson")) %>% 
+  rownames_to_column("sample_ID") %>% 
+  dplyr::left_join(meta_tab, by="sample_ID")
+ 
+```
+
+
+```{r}
+
+alpha_diversity_fungi_fun
+```
+#kruskal.test()
+```{r}
+
+#Test alpha diverisyt using kruskal.wallis and turkey method for multiple testing
+kruskal.test(Shannon ~status, data = alpha_diversity_fungi_fun)
+```
+
+
+
+
+
+#BACTERIA
+
+
+
+```{r}
+sapply(list(fungi_kegg, bacteria_kegg, virus_kegg, archaea_kegg, protist_kegg), nrow)
+
+```
+
+
+
+```{r}
+head(fungi_kegg)
+```
+
+
+
+
+
+
+#ordination
+
+```{r}
+set.seed(1)
+MDS <- vegan::metaMDS(t(combined_kegg))
+colvec = c('#006682','#c26e00') 
+meta_tab$status <- as.factor(meta_tab$status)
+
+plot(MDS, display="sites")
+with(meta_tab, points(MDS, display = "sites", col= colvec[meta_tab$status], pch=23))
+with(meta_tab, legend('topright', legend = levels(factor(status)), col = colvec, pch = 21, pt.bg = colvec))
+```
+
+#create ampvis2 object using abundance table and metadata
+```{r}
+meta_tab <- meta(higher_ps) %>% 
+  rownames_to_column("sampleID")
+
+```
+
+```{r}
+
+all(colnames(combined_kegg)==meta_tab$sampleID)
+
+```
+
+```{r}
+
+amp_obj <- amp_load(otutable = combined_kegg, metadata = meta_tab)
+
+```
+
+
+
+```{r}
+amp_obj$metadata
+```
+```{r}
+p <- amp_ordinate(amp_obj, type = "pcoa", distmeasure = "bray", sample_color_by = "status", sample_colorframe = "status" ,transform = "none", sample_colorframe_label = "status", sample_trajectory = "Location", sample_label_by = "sampleID", species_label_taxonomy = "Genus")+
+  ggtitle("PCoA ordination using Bray dissimilarity for fungal kegg profiles")+
+  
+  theme(plot.title = element_text(hjust = 0.5))+
+  theme(panel.background = element_blank())
+p
+```
+
+
+#Running adonis 2
+
+
+```{r}
+set.seed(12345)
+fungi_fun_bray<- vegan::adonis2(t(fungi_abund2) ~status + Location, data = meta_tab,  permutations = 999, method = "bray")
+fungi_fun_bray
+```
+```{r}
+str(fungi_abund2)
+```
+
+
+#LETS RUN LEFSE ON FUNGAL DATASETS
+
+```{r}
+meta_tab2 <- meta_tab %>% 
+  column_to_rownames("sampleID")
+fungi_abund_fun <- phyloseq(otu_table(as.matrix(fungi_abund2), taxa_are_rows = T), sample_data(meta_tab2))
+
+```
+
+```{r}
+p <- fungi_abund_fun %>% 
+  plot_richness(x="status", measures = c("Observed", "Shannon","Simpson"))+
+  geom_boxplot(aes(fill = status), show.legend = TRUE)+
+   stat_compare_means(vjust = 1, method = "wilcox.test")+
+  stat_compare_means(size = 0.05)+
+  ggtitle("Boxplot showing alpha diversities for archaea superkingdom")+
+  theme(plot.title = element_text(hjust = 0.5))+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))
+p
+```
+
+
+
+```{r}
+colnames(tax_table(fungi_abund_fun)) <- c("Kingdom", "Phylum", "Class", "Order", "Family", "Genus")
+lefse_fungi <- run_lefse(higher_ps, wilcoxon_cutoff = 0.1, group = "status",taxa_rank = "none", transform = "log10p", lda_cutoff = 2.5, norm = "CPM")
+```
+
+
+
+```{r}
+#Lets prepare comparison pairs for stat_compare_means()
+melted_fungi_ps <- psmelt(fungi_abund_fun)
+#pairs_level <- combn(seq_along(lev), 2, simplify = FALSE,FUN=function(i) lev(i))
+
+melted_fungi_ps$Location <- as.factor(melted_fungi_ps$Location)
+
+lev <- levels(melted_fungi_ps$Location)
+#Make pairs that will be needed for comparison
+pairs_level <- combn(seq_along(lev), 2, simplify = FALSE,FUN=function(i) lev[i])
+pairs_level
+```
+
+
+```{r}
+p <- fungi_abund_fun%>% 
+  plot_richness(x="Location", measures = c("Observed", "Shannon","Simpson"))+
+  geom_boxplot(aes(fill = Location), show.legend = TRUE)+
+  stat_compare_means(comparisons = pairs_level,vjust = 1, method = "wilcox.test", label = "p.formats")+
+  stat_compare_means(size = 0.1)+
+  ggtitle("Boxplot showing alpha diversities for combined cashew datasets ")+
+  theme(plot.title = element_text(hjust = 0.5))+
+
+  theme(axis.text.x = element_text(angle = 10, hjust = 1))
+p
+```
+
+#########################################################################################################################
+
+
+
+
