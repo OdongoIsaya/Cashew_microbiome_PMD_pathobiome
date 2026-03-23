@@ -1,7 +1,6 @@
 # Cashew_microbiome_PMD_pathobiome
-
-The overall  objective of this project was to analyze and compare shifts in the composition, diversity, and functional roles of the cashew leaf microbiome under powdery mildew infection in coastal Kenya using shotgun metagenomics sequencing.
-We focus on 
+Pathogen colonization might  alter host microbial community in terms of composition and diversity.Changes to delicate balance of microbial colonizers within the host might have  detrimental impact on the host such as development of dysbiotic features due to this alteration.Dysbiotic features include disease development and reduced plant health.Because of their sensitivity to abiotic changes such as pathogen colonization , plant microbiome are useful indicator of plant health and ecosystem health.Application of microbiome as biomonitoring tools have been successful applied in marine and wastewater treatment ecosystems  to monitor the extend of pollution. In coastal Kenya no metagenomic assessment of cashew Leaf microbiome pathobiome during CPMD infection has been carried out.Therefore , the overall aim of this research  was to analyze and compare shifts in the composition, diversity, and functional roles of the cashew leaf microbiome under powdery mildew infection in coastal Kenya using shotgun metagenomics sequencing.
+We focused on 
 i.	Evaluating the distribution, abundance and diversity of the cashew leaf microbiome associated with powdery mildew disease in coastal Kenya.
 ii.	Analyzing the functional capabilities of the leaf microbiome community in cashew trees infected with powdery mildew disease from coastal Kenya.
 iii. Assessing  the co-occurrence network within the leaf microbiome community in cashew trees infected with powdery mildew in coastal Kenya.
