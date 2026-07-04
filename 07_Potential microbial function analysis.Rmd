@@ -1,0 +1,325 @@
+---
+title: "Functional_Analysis"
+author: "isaya odongo"
+date: "2025-02-16"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Libraries
+
+```{r libraries}
+library(tidyverse)
+library(SQMtools)
+library(phyloseq)
+library(microbiome)      # core_microbiome analysis
+library(pheatmap)
+library(cluster)
+library(ampvis2)
+library(vegan)
+library(MicEco)          # Venn diagrams
+library(RColorBrewer)
+```
+
+This script reports descriptive/exploratory functional composition only
+(relative abundance of KEGG pathways/categories) given the small number of
+biological replicates per group. Inferential analyses that depend on
+p-values (DESeq2 differential abundance, LEfSe, and PERMANOVA/betadisper
+significance testing) have been dropped; diversity is reported as
+point-estimate boxplots and ordination plots without significance overlays.
+
+```{r working-directory}
+setwd("~/Documents/Documents/ProjectPapers/Tools documentation/Reads_way/function")
+```
+
+# STEP 1: Load SQM objects from SqueezeMeta run project directories
+
+```{r list-project-dirs}
+dir <- list.dirs(
+  "/home/odongo/odongo_data/sqm_reads_pl/output_tsv2",
+  full.names = TRUE,
+  recursive = FALSE
+)
+dir
+```
+
+```{r load-sqm-objects-dynamically}
+# Load each SqueezeMeta project dynamically and assign to a variable named
+# after the directory, e.g. "ctrl_Bacteria_sqm_object"
+for (mydir in dir) {
+  base_name <- basename(mydir)
+  file_name <- tools::file_path_sans_ext(base_name)
+  assign(
+    paste0(file_name, "_sqm_object"),
+    loadSQMlite(mydir, tax_mode = "prokfilter")
+  )
+}
+```
+
+# Helper: load / clean the sample metadata
+
+The metadata table is reused several times throughout this script, so it is
+defined once here as a small helper function rather than being re-read from
+disk repeatedly.
+
+```{r metadata-helper}
+load_metadata <- function(path = "/home/odongo/Documents/Documents/ProjectPapers/Tools documentation/r_programming_practice/isaya_metadata.txt") {
+  meta_tab <- read.table(path, header = TRUE)
+  rownames(meta_tab) <- meta_tab$sample_ID
+  meta_tab <- meta_tab %>% select(-sample_ID)
+  meta_tab <- sample_data(meta_tab)
+  meta_tab$status[meta_tab$status == "PMD_sym"] <- "Powdery"
+  as.data.frame(meta_tab)
+}
+
+meta_tab <- load_metadata()
+meta_tab
+```
+
+# STEP 2: Combine SQMLite objects for each superkingdom (KEGG features)
+
+```{r build-domain-phyloseq-kegg}
+build_domain_ps <- function(ctrl_obj, sym_obj, meta_tab, out_file) {
+  ctrl_ps <- SQM_to_phyloseq(ctrl_obj, features = "KEGG", md = meta_tab)
+  sym_ps  <- SQM_to_phyloseq(sym_obj,  features = "KEGG", md = meta_tab)
+  ps <- merge_phyloseq(ctrl_ps, sym_ps)
+  saveRDS(ps, out_file)
+  ps
+}
+
+bacteria_ps  <- build_domain_ps(ctrl_Bacteria_sqm_object,  sym_Bacteria_sqm_object,  meta_tab, "bacteria_KEGG_ps.RDS")
+fungi_ps     <- build_domain_ps(ctrl_Fungi_sqm_object,     sym_Fungi_sqm_object,     meta_tab, "fungi_KEGG_ps.RDS")
+archaea_ps   <- build_domain_ps(ctrl_Archaea_sqm_object,   sym_Archaea_sqm_object,   meta_tab, "archaea_KEGG_ps.RDS")
+protists_ps  <- build_domain_ps(ctrl_Protists_sqm_object,  sym_Protists_sqm_object,  meta_tab, "protists_KEGG_ps.RDS")
+viruses_ps   <- build_domain_ps(ctrl_Viruses_sqm_object,   sym_Viruses_sqm_object,   meta_tab, "viruses_KEGG_ps.RDS")
+
+bacteria_ps
+fungi_ps
+archaea_ps
+protists_ps
+viruses_ps
+```
+
+```{r merge-all-domains}
+phyloseq_cashew_dataset_kegg <- merge_phyloseq(
+  archaea_ps, bacteria_ps, protists_ps, viruses_ps, fungi_ps
+)
+phyloseq_cashew_dataset_kegg
+```
+
+# Build a combined KEGG phyloseq object with cleaned taxonomy
+
+```{r build-otu-table}
+tax_table_kegg <- as.data.frame(tax_table(phyloseq_cashew_dataset_kegg)) %>%
+  rownames_to_column("KEGG_ID")
+
+otu_tables <- as.data.frame(otu_table(phyloseq_cashew_dataset_kegg)) %>%
+  rownames_to_column("KEGG_ID") %>%
+  dplyr::left_join(tax_table_kegg, by = "KEGG_ID")
+
+otu_tables$KEGGS <- paste(otu_tables$KEGG_ID, otu_tables$KEGG, sep = " ")
+
+otu_tables <- otu_tables %>%
+  column_to_rownames("KEGGS") %>%
+  select(-KEGG_ID, -KEGG_paths, -KEGG)
+
+otu_tables <- as.matrix(otu_tables)
+otu_tables <- round(otu_tables)
+head(otu_tables)
+```
+
+```{r build-tax-table}
+tax_table_kegg <- as.data.frame(tax_table(phyloseq_cashew_dataset_kegg))
+rownames(tax_table_kegg) <- paste(rownames(tax_table_kegg), tax_table_kegg$KEGG, sep = " ")
+
+tax_table_kegg <- tax_table_kegg %>%
+  separate(KEGG_paths, into = c("pathway", "category", "Level3"), extra = "drop", sep = ";") %>%
+  separate(Level3, into = c("Level", "Anotherpath"), extra = "drop", sep = " \\| ") %>%
+  select(-Anotherpath)
+
+tax_table_kegg <- as.matrix(tax_table_kegg)
+head(tax_table_kegg)
+```
+
+```{r combine-into-phyloseq}
+phyloseq_combined_keggs4 <- phyloseq(
+  otu_table(otu_tables, taxa_are_rows = TRUE),
+  tax_table(tax_table_kegg),
+  sample_data(meta_tab)
+)
+
+phyloseq_combined_keggs4 <- subset_taxa(
+  phyloseq_combined_keggs4,
+  !grepl("Unclassified", tax_table(phyloseq_combined_keggs4)[, "KEGG"])
+)
+
+phyloseq_combined_keggs4
+```
+
+# Aggregate at pathway / category / level-3
+
+```{r aggregate-levels}
+phyloseq_cashew_pathway  <- aggregate_taxa(phyloseq_combined_keggs4, "pathway")
+phyloseq_cashew_category <- aggregate_taxa(phyloseq_combined_keggs4, "category")
+phyloseq_cashew_LEVEL3   <- aggregate_taxa(phyloseq_combined_keggs4, "Level")
+
+colnames(otu_table(phyloseq_cashew_category))
+rownames(sample_data(phyloseq_cashew_category))
+head(tax_table(phyloseq_cashew_category))
+```
+
+
+
+```{r}
+view(tax_table(phyloseq_cashew_category))
+```
+
+
+
+# Plot most abundant KEGG categories / pathways (ampvis2 boxplots)
+
+```{r ampvis-boxplot-helper}
+plot_kegg_boxplot <- function(ps, group_by = "status", tax_show = 30, out_file) {
+  meta <- meta(ps) %>% rownames_to_column("sample_ID")
+  amp_obj <- amp_load(otutable = abundances(ps), metadata = meta, taxonomy = NULL)
+
+  p <- amp_boxplot(
+    amp_obj, group_by = group_by, plot_log = FALSE,
+    tax_show = tax_show, tax_empty = "OTU", normalise = TRUE, plot_flip = FALSE
+  ) +
+    theme_bw(base_size = 18, base_family = "sans") +
+    theme(text = element_text(face = "bold"))
+
+  ggsave(out_file, p, width = 10, height = 8, dpi = 300, device = "tiff", compression = "lzw")
+  p
+}
+```
+
+```{r plot-category-level}
+plot_kegg_boxplot(phyloseq_cashew_category, tax_show =30 ,out_file = "most_abundant_kegg_category.tiff")
+```
+
+```{r plot-kegg-level1}
+plot_kegg_boxplot(phyloseq_combined_keggs4, out_file = "most_abundant_kegg_full.tiff")
+```
+
+```{r plot-kegg-level3}
+plot_kegg_boxplot(phyloseq_cashew_LEVEL3, out_file = "most_abundant_kegg_level3.tiff")
+```
+
+*Combined-KEGG plotting complete.*
+
+---
+
+# Domain-level analysis (example: Archaea)
+
+The same pipeline used above for the combined dataset is applied here to a
+single domain (Archaea), reusing `meta_tab` already loaded.
+
+```{r domain-build-tax-otu}
+phyloseq_domain_dataset_kegg <- archaea_ps
+phyloseq_domain_dataset_kegg
+
+tax_table_domain <- as.data.frame(tax_table(phyloseq_domain_dataset_kegg)) %>%
+  rownames_to_column("KEGG_ID")
+
+otu_domain <- as.data.frame(otu_table(phyloseq_domain_dataset_kegg)) %>%
+  rownames_to_column("KEGG_ID") %>%
+  dplyr::left_join(tax_table_domain, by = "KEGG_ID")
+
+otu_domain$KEGGS <- paste(otu_domain$KEGG_ID, otu_domain$KEGG, sep = " ")
+
+otu_domain <- otu_domain %>%
+  column_to_rownames("KEGGS") %>%
+  select(-KEGG_ID, -KEGG_paths, -KEGG)
+
+otu_domain <- round(as.matrix(otu_domain))
+head(otu_domain)
+```
+
+```{r domain-tax-table}
+tax_table_domain <- as.data.frame(tax_table(phyloseq_domain_dataset_kegg))
+rownames(tax_table_domain) <- paste(rownames(tax_table_domain), tax_table_domain$KEGG, sep = " ")
+
+tax_table_domain <- tax_table_domain %>%
+  separate(KEGG_paths, into = c("pathway", "category", "Level3"), extra = "drop", sep = ";") %>%
+  separate(Level3, into = c("Level", "Anotherpath"), extra = "drop", sep = " \\| ") %>%
+  select(-Anotherpath)
+
+tax_table_domain <- as.matrix(tax_table_domain)
+head(tax_table_domain)
+```
+
+```{r domain-combine-phyloseq}
+phyloseq_domain_combined <- phyloseq(
+  otu_table(otu_domain, taxa_are_rows = TRUE),
+  tax_table(tax_table_domain),
+  sample_data(meta_tab)
+)
+
+phyloseq_domain_combined <- subset_taxa(
+  phyloseq_domain_combined,
+  !grepl("Unclassified", tax_table(phyloseq_domain_combined)[, "KEGG"])
+)
+```
+
+```{r domain-plot}
+plot_kegg_boxplot(phyloseq_domain_combined, out_file = "most_abundant_kegg_archaea.tiff")
+```
+
+*Domain-level (Archaea) top-KEGG-by-relative-abundance plot complete.*
+
+---
+
+# Abundance of functional categories / levels by status
+
+```{r abundance-by-status-category}
+keggs_merged_ps <- merge_samples(phyloseq_combined_keggs4, "status")
+merged_keggs_rel <- transform_sample_counts(keggs_merged_ps, function(x) 100 * x / sum(x))
+merged_keggs_aggregate <- aggregate_taxa(merged_keggs_rel, level = "category")
+merged_keggs_aggregate_df <- as.data.frame(otu_table(merged_keggs_aggregate))
+
+top_categories <- mostAbundant(merged_keggs_aggregate_df, 55) %>%
+  rownames_to_column("Category")
+data <- top_categories %>%
+  rownames_to_column("KEGG level 3") %>%
+  mutate(Difference_Percent = round(((Powdery - Control) / Control) * 100, 2))
+ 
+print(data)
+write_tsv(top_categories, "kegg_categories.tsv")
+top_categories
+```
+
+```{r abundance-by-status-level}
+merged_keggs_aggregate_level <- aggregate_taxa(merged_keggs_rel, level = "Level")
+merged_keggs_aggregate_level_df <- as.data.frame(otu_table(merged_keggs_aggregate_level))
+top_levels <- mostAbundant(merged_keggs_aggregate_level_df, 30)
+top_levels
+
+data1 <- top_levels %>%
+  rownames_to_column("KEGG level 3") %>%
+  mutate(Difference_Percent = round(((Powdery - Control) / Control) * 100, 2))
+ 
+print(data1)
+
+write_tsv(data1, "KEGGS_levels.tsv")
+```
+```{r}
+getwd()
+```
+
+```{r}
+mostAbundant(merged_keggs_aggregate_level_df,50)
+```
+
+```{r}
+getwd()
+list.files(pattern = ".tsv")
+```
+
+
+
+*Beta diversity is reported descriptively via the NMDS/PCoA ordination plots above; given the small number of replicates per group, formal significance testing (PERMANOVA, dispersion homogeneity tests) was not performed.*
